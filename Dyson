@@ -1,0 +1,11 @@
+import requests
+from bs4 import BeautifulSoup
+
+url = (
+    "https://www.mediamarkt.de/de/product/_dyson-beauty-adventskalender-"
+    "2026-haartrockner-ceramic-pinkgold-1200-watt-3075439.html"
+)
+headers = {"User-Agent": "Mozilla/5.0"}
+
+response = requests.get(url, headers=headers)
+print(response.status_code)
