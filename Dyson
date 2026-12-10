@@ -1,11 +1,55 @@
+import smtplib
+import time
+from email.message import EmailMessage
+
 import requests
 from bs4 import BeautifulSoup
 
-url = (
-    "https://www.mediamarkt.de/de/product/_dyson-beauty-adventskalender-"
-    "2026-haartrockner-ceramic-pinkgold-1200-watt-3075439.html"
-)
-headers = {"User-Agent": "Mozilla/5.0"}
+URL = "https://www.mediamarkt.de/de/product/_dyson-beauty-adventskalender-2026-haartrockner-ceramic-pinkgold-1200-watt-3075439.html"
+HEADERS = {"User-Agent": "Mozilla/5.0"}
 
-response = requests.get(url, headers=headers)
-print(response.status_code)
+# Настройки почты для уведомлений
+SENDER_EMAIL = "твоя_почта@gmail.com"
+SENDER_PASSWORD = "пароль_приложения"  # Пароль приложений для Gmail
+RECEIVER_EMAIL = "почта_получателя@gmail.com"
+
+
+def send_email():
+  msg = EmailMessage()
+  msg["Subject"] = "Товар появился в наличии!"
+  msg["From"] = SENDER_EMAIL
+  msg["To"] = RECEIVER_EMAIL
+  msg.set_content(f"Адвент-календарь снова доступен: {URL}")
+
+  with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+    smtp.login(SENDER_EMAIL, SENDER_PASSWORD)
+    smtp.send_message(msg)
+
+
+def check_stock():
+  try:
+    response = requests.get(URL, headers=HEADERS)
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    # Ищем кнопку добавления в корзину (текст может меняться, адаптируй под сайт)
+    button = soup.find(
+        "button", {"data-test": "add-to-cart-button"}
+    ) or soup.find(text=lambda t: t and "In den Warenkorb" in t)
+
+    if button:
+      print("Товар в наличии!")
+      send_email()
+      return True
+    else:
+      print("Пока нет в наличии...")
+      return False
+  except Exception as e:
+    print(f"Ошибка при проверке: {e}")
+    return False
+
+
+while True:
+  if check_stock():
+    break  # Остановить цикл, если письмо отправлено
+  time.sleep(600)  # Проверка каждые 10 минут
